@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#101a36">
+<title>StudySaathi — AI Study Assistant</title>
+<style>
+:root{--bg:#0b1227;--panel:#141f3d;--panel2:#1b2a50;--text:#f4f7ff;--muted:#aab7d5;--cyan:#55d9ed;--purple:#9b8cff;--line:#2b3b63}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(145deg,#0b1227,#111c3b 55%,#17153d);color:var(--text);font:16px/1.5 system-ui,-apple-system,Segoe UI,sans-serif;min-height:100vh}
+header{padding:24px 18px 18px;max-width:900px;margin:auto}h1{margin:0;font-size:clamp(28px,6vw,42px);letter-spacing:-1px}h1 span{color:var(--cyan)}header p{color:var(--muted);margin:6px 0 0}
+main{max-width:900px;margin:auto;padding:0 16px 40px}.hero{background:linear-gradient(120deg,#263a70,#382b70);border:1px solid #53639a;border-radius:22px;padding:22px;margin-bottom:18px}.hero h2{margin:0 0 6px}.hero p{margin:0;color:#d7def5}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:14px}.card{background:rgba(20,31,61,.96);border:1px solid var(--line);border-radius:18px;padding:17px;box-shadow:0 10px 25px #050a1b44}.card h2{font-size:19px;margin:0 0 12px}.hint{color:var(--muted);font-size:13px;margin:0 0 12px}
+input,textarea,button{font:inherit}input,textarea{width:100%;border:1px solid #40517d;background:#0d1731;color:var(--text);border-radius:10px;padding:11px;margin:5px 0 9px}textarea{min-height:90px;resize:vertical}
+button{border:0;border-radius:10px;padding:10px 14px;background:linear-gradient(100deg,#46cfe5,#8e82ff);color:#07132b;font-weight:700;cursor:pointer}button.secondary{background:#26385f;color:var(--text);border:1px solid #43557e}button:active{transform:scale(.98)}
+.item{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;border-top:1px solid var(--line);padding:10px 0}.item small{color:var(--muted)}.item button{padding:5px 9px;font-size:12px}
+.score{font-size:22px;color:var(--cyan);font-weight:800}.question{padding:12px 0;border-top:1px solid var(--line)}label{display:block;margin:7px 0;color:#dce5ff}label input{width:auto;margin-right:7px}
+.timer{font-size:42px;font-weight:800;letter-spacing:2px;color:var(--cyan);text-align:center;margin:12px 0}
+footer{text-align:center;color:var(--muted);font-size:12px;padding:20px}
+</style>
+</head>
+<body>
+<header><h1>Study<span>Saathi</span> 📚</h1><p>Your study companion — notes, quizzes, planning and focus.</p></header>
+<main>
+<section class="hero"><h2>Small steps. Strong progress.</h2><p>Organise your learning, practise what you know, and stay focused one session at a time.</p></section>
+<div class="grid">
+<section class="card"><h2>📝 Smart Notes</h2><p class="hint">Save your own notes on this device.</p><input id="noteTitle" placeholder="Note title"><textarea id="noteBody" placeholder="Write your notes here..."></textarea><button onclick="addNote()">Save note</button><div id="notes"></div></section>
+<section class="card"><h2>🧠 Quick Quiz</h2><p class="hint">Try these sample science questions.</p><div id="quiz"></div><button onclick="checkQuiz()">Check answers</button><p id="quizResult" class="score" aria-live="polite"></p></section>
+<section class="card"><h2>📅 Study Planner</h2><p class="hint">Add tasks and tick them off when complete.</p><input id="taskInput" placeholder="e.g. Revise Light chapter"><button onclick="addTask()">Add task</button><div id="tasks"></div></section>
+<section class="card"><h2>⏳ Focus Timer</h2><p class="hint">A simple 25-minute focus session.</p><div class="timer" id="timer">25:00</div><div style="display:flex;gap:8px;justify-content:center"><button onclick="startTimer()">Start</button><button class="secondary" onclick="pauseTimer()">Pause</button><button class="secondary" onclick="resetTimer()">Reset</button></div><p id="timerStatus" class="hint" style="text-align:center;margin-top:10px">Ready when you are.</p></section>
+</div>
+</main><footer>StudySaathi • Your notes and tasks are stored locally in this browser.</footer>
+<script>
+const get=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}}, put=(k,v)=>localStorage.setItem(k,JSON.stringify(v));
+let notes=get('ss_notes',[]),tasks=get('ss_tasks',[]);
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function renderNotes(){document.getElementById('notes').innerHTML=notes.map((n,i)=>`<div class="item"><div><b>${esc(n.title)}</b><br><small>${esc(n.body)}</small></div><button class="secondary" onclick="delNote(${i})">Delete</button></div>`).join('')}
+function addNote(){let title=document.getElementById('noteTitle').value.trim(),body=document.getElementById('noteBody').value.trim();if(!title||!body)return alert('Enter a title and note first.');notes.unshift({title,body});put('ss_notes',notes);document.getElementById('noteTitle').value='';document.getElementById('noteBody').value='';renderNotes()}
+function delNote(i){notes.splice(i,1);put('ss_notes',notes);renderNotes()}
+function renderTasks(){document.getElementById('tasks').innerHTML=tasks.map((t,i)=>`<div class="item"><label style="margin:0"><input type="checkbox" ${t.done?'checked':''} onchange="toggleTask(${i})">${esc(t.text)}</label><button class="secondary" onclick="delTask(${i})">Delete</button></div>`).join('')}
+function addTask(){let v=document.getElementById('taskInput').value.trim();if(!v)return;tasks.push({text:v,done:false});put('ss_tasks',tasks);document.getElementById('taskInput').value='';renderTasks()}
+function toggleTask(i){tasks[i].done=!tasks[i].done;put('ss_tasks',tasks);renderTasks()}
+function delTask(i){tasks.splice(i,1);put('ss_tasks',tasks);renderTasks()}
+const questions=[{q:'Which gas do plants absorb during photosynthesis?',a:['Oxygen','Carbon dioxide','Nitrogen'],c:1,e:'Plants use carbon dioxide, water and light to make food.'},{q:'What is the SI unit of electric current?',a:['Volt','Ohm','Ampere'],c:2,e:'Electric current is measured in amperes (A).'}, {q:'Which part of the eye controls the amount of light entering?',a:['Iris','Retina','Optic nerve'],c:0,e:'The iris adjusts pupil size to control incoming light.'}];
+function renderQuiz(){document.getElementById('quiz').innerHTML=questions.map((q,i)=>`<div class="question"><b>${i+1}. ${q.q}</b>${q.a.map((a,j)=>`<label><input type="radio" name="q${i}" value="${j}">${a}</label>`).join('')}</div>`).join('')}
+function checkQuiz(){let score=0,feedback=[];questions.forEach((q,i)=>{let v=document.querySelector('input[name="q'+i+'"]:checked');if(v&&+v.value===q.c)score++;feedback.push(`${i+1}. ${q.e}`)});document.getElementById('quizResult').innerHTML=`Score: ${score}/${questions.length}<div style="font-size:13px;color:var(--muted);font-weight:400;margin-top:8px">${feedback.join('<br>')}</div>`}
+let remaining=1500,interval=null;
+function showTimer(){document.getElementById('timer').textContent=String(Math.floor(remaining/60)).padStart(2,'0')+':'+String(remaining%60).padStart(2,'0')}
+function startTimer(){if(interval)return;document.getElementById('timerStatus').textContent='Focus session running';interval=setInterval(()=>{remaining--;showTimer();if(remaining<=0){pauseTimer();document.getElementById('timerStatus').textContent='Session complete — nice work!';}},1000)}
+function pauseTimer(){clearInterval(interval);interval=null;if(remaining>0)document.getElementById('timerStatus').textContent='Paused'}
+function resetTimer(){pauseTimer();remaining=1500;showTimer();document.getElementById('timerStatus').textContent='Ready when you are.'}
+renderNotes();renderTasks();renderQuiz();showTimer();
+</script>
+</body></html>
